@@ -1,0 +1,198 @@
+import { useEffect, useRef } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
+import * as THREE from 'three';
+import MugModel from './MugModel';
+import ThermalJarModel from './ThermalJarModel';
+import { PRODUCTS, PRODUCT_TYPES } from '../constants/mugConfig';
+
+function CameraRig({ productType, cameraRequest, autoRotate, controlsRef }) {
+  const { camera } = useThree();
+  const presets = PRODUCTS[productType].cameraPresets;
+
+  const animState = useRef({
+    active: false,
+    targetPos: new THREE.Vector3(...presets[0].position),
+    targetLook: new THREE.Vector3(...presets[0].target),
+  });
+
+  useEffect(() => {
+    if (!cameraRequest) return;
+    const preset = presets.find((p) => p.id === cameraRequest.presetId) || presets[0];
+    animState.current.targetPos.set(...preset.position);
+    animState.current.targetLook.set(...preset.target);
+    animState.current.active = true;
+  }, [cameraRequest, presets]);
+
+  useFrame((_, delta) => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+
+    if (animState.current.active) {
+      const factor = 1 - Math.exp(-8 * delta);
+      camera.position.lerp(animState.current.targetPos, factor);
+      controls.target.lerp(animState.current.targetLook, factor);
+      controls.update();
+
+      if (
+        camera.position.distanceTo(animState.current.targetPos) < 0.06 &&
+        controls.target.distanceTo(animState.current.targetLook) < 0.06
+      ) {
+        camera.position.copy(animState.current.targetPos);
+        controls.target.copy(animState.current.targetLook);
+        controls.update();
+        animState.current.active = false;
+      }
+    }
+  });
+
+  return (
+    <OrbitControls
+      ref={controlsRef}
+      makeDefault
+      enableDamping
+      dampingFactor={0.075}
+      enablePan
+      panSpeed={0.7}
+      rotateSpeed={0.85}
+      zoomSpeed={0.9}
+      minDistance={13}
+      maxDistance={58}
+      minPolarAngle={0.05}
+      maxPolarAngle={Math.PI - 0.05}
+      autoRotate={autoRotate}
+      autoRotateSpeed={1.6}
+      onStart={() => {
+        animState.current.active = false;
+      }}
+    />
+  );
+}
+
+function CanvasBridge({ onCanvasReady }) {
+  const { gl } = useThree();
+  useEffect(() => {
+    if (gl?.domElement && onCanvasReady) {
+      onCanvasReady(gl.domElement);
+    }
+  }, [gl, onCanvasReady]);
+  return null;
+}
+
+export default function MugCanvas({
+  productType,
+  wrapCanvas,
+  textureVersion,
+  selectedColorHex,
+  colorMode,
+  cameraRequest,
+  autoRotate,
+  onCanvasReady,
+}) {
+  const controlsRef = useRef(null);
+  const product = PRODUCTS[productType] || PRODUCTS[PRODUCT_TYPES.MUG];
+  const floorY = -product.totalHeight / 2 - 0.01;
+
+  return (
+    <Canvas
+      shadows
+      dpr={[1, 2]}
+      gl={{
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: true,
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 1.04,
+      }}
+      camera={{
+        position: product.cameraPresets[0].position,
+        fov: 35,
+        near: 0.5,
+        far: 150,
+      }}
+    >
+      <CanvasBridge onCanvasReady={onCanvasReady} />
+
+      <ambientLight intensity={0.48} color="#fffaf3" />
+      <directionalLight
+        position={[-14, 18, 16]}
+        intensity={1.35}
+        color="#fffdf8"
+        castShadow
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+        shadow-bias={-0.0005}
+      />
+      <directionalLight position={[16, 10, -10]} intensity={0.62} color="#ffeedd" />
+      <directionalLight position={[0, -12, 8]} intensity={0.35} color="#fff4e8" />
+
+      <Environment resolution={256} frames={1}>
+        <group rotation={[-Math.PI / 4, 0, 0]}>
+          <Lightformer
+            form="rect"
+            intensity={2.2}
+            color="#ffffff"
+            scale={[16, 8, 1]}
+            position={[0, 10, 4]}
+            target={[0, 0, 0]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={2.4}
+            color="#fffcf7"
+            scale={[3.2, 16, 1]}
+            position={[-12, 2, 7]}
+            target={[0, 0, 0]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={1.5}
+            color="#ffe6ce"
+            scale={[4, 14, 1]}
+            position={[12, 2, 5]}
+            target={[0, 0, 0]}
+          />
+          <Lightformer
+            form="ring"
+            intensity={0.9}
+            color="#fff7ee"
+            scale={10}
+            position={[0, 4, -12]}
+            target={[0, 0, 0]}
+          />
+        </group>
+      </Environment>
+
+      {productType === PRODUCT_TYPES.THERMAL ? (
+        <ThermalJarModel
+          wrapCanvas={wrapCanvas}
+          textureVersion={textureVersion}
+        />
+      ) : (
+        <MugModel
+          wrapCanvas={wrapCanvas}
+          textureVersion={textureVersion}
+          ceramicColorHex={selectedColorHex}
+          colorMode={colorMode}
+        />
+      )}
+
+      <ContactShadows
+        position={[0, floorY, 0]}
+        opacity={0.38}
+        scale={24}
+        blur={2.1}
+        far={14}
+        resolution={512}
+        color="#4a260a"
+      />
+
+      <CameraRig
+        productType={productType}
+        cameraRequest={cameraRequest}
+        autoRotate={autoRotate}
+        controlsRef={controlsRef}
+      />
+    </Canvas>
+  );
+}
