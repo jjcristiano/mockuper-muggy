@@ -79,9 +79,10 @@ input {
 
 .studio-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px 14px;
   padding: 10px 20px;
   background: rgba(249, 218, 188, 0.9);
   backdrop-filter: blur(10px);
