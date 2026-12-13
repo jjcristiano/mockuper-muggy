@@ -372,9 +372,6 @@ export default function App() {
               MUGGY Mockup 3D
               <span className="brand-badge">{product.badge}</span>
             </h1>
-            <span className="brand-subtitle">
-              Sublimación &amp; Bazar — {product.name} en tiempo real
-            </span>
           </div>
         </div>
 

@@ -106,19 +106,21 @@ input {
 
 .brand-titles {
   display: flex;
-  flex-direction: column;
-  line-height: 1.05;
+  align-items: center;
+  min-width: 0;
 }
 
 .brand-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.45rem;
+  font-size: 1.42rem;
   letter-spacing: 0.02em;
   color: var(--muggy-ink);
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 8px;
+  line-height: 1.1;
 }
 
 .brand-badge {
@@ -135,16 +137,11 @@ input {
   white-space: nowrap;
 }
 
-.brand-subtitle {
-  font-size: 0.76rem;
-  font-weight: 800;
-  color: var(--muggy-coffee);
-}
-
 .header-cta-row {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 /* Botones Muggy sticker */
@@ -517,6 +514,7 @@ input {
 /* Dropzone */
 .dropzone {
   position: relative;
+  min-width: 0;
   border: 2.5px dashed var(--muggy-ink);
   border-radius: 14px;
   background: var(--muggy-card-soft);
@@ -524,6 +522,11 @@ input {
   text-align: center;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.dropzone-title,
+.dropzone-sub {
+  overflow-wrap: anywhere;
 }
 
 .dropzone:hover,
@@ -1016,24 +1019,95 @@ input {
   background: #ffffff;
 }
 
-/* Responsive tweaks for mobile */
-@media (max-width: 639px) {
+/* Responsive tweaks for mobile & tablet */
+@media (max-width: 767px) {
   .studio-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
     padding: 8px 12px;
+  }
+  .brand-group {
+    gap: 9px;
   }
   .brand-logo {
     height: 30px;
   }
   .brand-title {
-    font-size: 1.15rem;
+    font-size: 1.16rem;
+    gap: 6px;
   }
   .brand-badge {
-    display: none;
+    font-size: 0.65rem;
+    padding: 2px 7px;
+  }
+  .header-cta-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
   }
   .header-cta-row .btn-muggy {
-    padding: 7px 12px;
-    font-size: 0.9rem;
+    width: 100%;
+    padding: 7px 10px;
+    font-size: 0.92rem;
   }
+  .viewport-stage {
+    min-height: 360px;
+    height: 52vh;
+  }
+  .stage-hud-top {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+  }
+  .stage-pill-bar {
+    gap: 5px;
+  }
+  .hud-chip {
+    padding: 5px 9px;
+    font-size: 0.72rem;
+  }
+  .stage-hud-bottom {
+    bottom: 10px;
+    left: 10px;
+    right: 10px;
+  }
+  .camera-presets {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 6px;
+  }
+  .camera-presets::-webkit-scrollbar {
+    display: none;
+  }
+  .preset-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-size: 0.72rem;
+    padding: 5px 9px;
+  }
+  .controls-scroll {
+    padding: 12px;
+    gap: 12px;
+  }
+  .corner-handle {
+    width: 17px;
+    height: 17px;
+  }
+  .corner-select {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .corner-chips {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 479px) {
   .swatch-grid {
     grid-template-columns: repeat(2, 1fr);
   }
