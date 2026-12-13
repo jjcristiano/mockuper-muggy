@@ -102,7 +102,7 @@ export default function MugCanvas({
         alpha: true,
         preserveDrawingBuffer: true,
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.04,
+        toneMappingExposure: 1.0,
       }}
       camera={{
         position: product.cameraPresets[0].position,
@@ -113,51 +113,51 @@ export default function MugCanvas({
     >
       <CanvasBridge onCanvasReady={onCanvasReady} />
 
-      <ambientLight intensity={0.48} color="#fffaf3" />
+      <ambientLight intensity={0.78} color="#fffaf3" />
       <directionalLight
         position={[-14, 18, 16]}
-        intensity={1.35}
+        intensity={0.85}
         color="#fffdf8"
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
         shadow-bias={-0.0005}
       />
-      <directionalLight position={[16, 10, -10]} intensity={0.62} color="#ffeedd" />
-      <directionalLight position={[0, -12, 8]} intensity={0.35} color="#fff4e8" />
+      <directionalLight position={[16, 10, -10]} intensity={0.45} color="#ffeedd" />
+      <directionalLight position={[0, -12, 8]} intensity={0.25} color="#fff4e8" />
 
       <Environment resolution={256} frames={1}>
         <group rotation={[-Math.PI / 4, 0, 0]}>
           <Lightformer
             form="rect"
-            intensity={2.2}
+            intensity={0.85}
             color="#ffffff"
-            scale={[16, 8, 1]}
-            position={[0, 10, 4]}
+            scale={[18, 10, 1]}
+            position={[0, 12, 4]}
             target={[0, 0, 0]}
           />
           <Lightformer
             form="rect"
-            intensity={2.4}
+            intensity={0.7}
             color="#fffcf7"
-            scale={[3.2, 16, 1]}
-            position={[-12, 2, 7]}
+            scale={[6, 16, 1]}
+            position={[-14, 3, 7]}
             target={[0, 0, 0]}
           />
           <Lightformer
             form="rect"
-            intensity={1.5}
+            intensity={0.6}
             color="#ffe6ce"
-            scale={[4, 14, 1]}
-            position={[12, 2, 5]}
+            scale={[6, 14, 1]}
+            position={[14, 2, 5]}
             target={[0, 0, 0]}
           />
           <Lightformer
             form="ring"
-            intensity={0.9}
+            intensity={0.45}
             color="#fff7ee"
-            scale={10}
-            position={[0, 4, -12]}
+            scale={12}
+            position={[0, 4, -14]}
             target={[0, 0, 0]}
           />
         </group>

@@ -143,20 +143,29 @@ export default function ThermalJarModel({
   const handleColor = '#FFFFFF';
 
   const polymerBodyProps = {
-    roughness: 0.18,
+    roughness: 0.26,
     metalness: 0.0,
-    clearcoat: 0.82,
-    clearcoatRoughness: 0.1,
-    reflectivity: 0.85,
-    envMapIntensity: 0.9,
+    clearcoat: 0.45,
+    clearcoatRoughness: 0.18,
+    reflectivity: 0.5,
+    envMapIntensity: 0.5,
+  };
+
+  const sleeveProps = {
+    roughness: 0.36,
+    metalness: 0.0,
+    clearcoat: 0.22,
+    clearcoatRoughness: 0.32,
+    reflectivity: 0.3,
+    envMapIntensity: 0.35,
   };
 
   const lidMatProps = {
-    roughness: 0.46,
+    roughness: 0.5,
     metalness: 0.0,
-    clearcoat: 0.16,
-    clearcoatRoughness: 0.35,
-    envMapIntensity: 0.65,
+    clearcoat: 0.12,
+    clearcoatRoughness: 0.38,
+    envMapIntensity: 0.45,
   };
 
   return (
@@ -171,7 +180,7 @@ export default function ThermalJarModel({
         <meshPhysicalMaterial
           color="#FFFFFF"
           map={wrapTexture}
-          {...polymerBodyProps}
+          {...sleeveProps}
         />
       </mesh>
 

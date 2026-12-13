@@ -131,12 +131,22 @@ export default function MugModel({
     colorMode === 'interior' || colorMode === 'both' ? ceramicColorHex : '#FFFFFF';
 
   const ceramicProps = {
-    roughness: 0.13,
+    roughness: 0.2,
     metalness: 0.0,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.06,
-    reflectivity: 0.9,
-    envMapIntensity: 0.95,
+    clearcoat: 0.65,
+    clearcoatRoughness: 0.14,
+    reflectivity: 0.55,
+    envMapIntensity: 0.55,
+  };
+
+  // Brillo especular reducido sobre el área sublimada para que nunca tape el diseño
+  const sleeveProps = {
+    roughness: 0.34,
+    metalness: 0.0,
+    clearcoat: 0.26,
+    clearcoatRoughness: 0.28,
+    reflectivity: 0.32,
+    envMapIntensity: 0.35,
   };
 
   return (
@@ -153,9 +163,7 @@ export default function MugModel({
         <meshPhysicalMaterial
           color="#FFFFFF"
           map={wrapTexture}
-          {...ceramicProps}
-          roughness={0.14}
-          clearcoatRoughness={0.07}
+          {...sleeveProps}
         />
       </mesh>
 
