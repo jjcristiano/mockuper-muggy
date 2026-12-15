@@ -118,7 +118,9 @@ export function composeFullWrapTexture(
 function loadImg(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
+    if (/^https?:\/\//i.test(src) && typeof window !== 'undefined' && !src.startsWith(window.location.origin)) {
+      img.crossOrigin = 'anonymous';
+    }
     img.onload = () => resolve(img);
     img.onerror = reject;
     img.src = src;
@@ -381,14 +383,95 @@ function drawMuggyWaves(ctx, width, height, baseHex) {
   ctx.restore();
 }
 
+function drawInstagramIcon(ctx, x, y, size) {
+  ctx.save();
+  const r = size * 0.26;
+  const grad = ctx.createLinearGradient(x, y + size, x + size, y);
+  grad.addColorStop(0, '#FEDA75');
+  grad.addColorStop(0.25, '#FA7E1E');
+  grad.addColorStop(0.55, '#D62976');
+  grad.addColorStop(0.8, '#962FBF');
+  grad.addColorStop(1, '#4F5BD5');
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.roundRect(x, y, size, size, r);
+  ctx.fill();
+
+  const inset = size * 0.19;
+  const innerSize = size - inset * 2;
+  const innerR = innerSize * 0.28;
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = Math.max(1.5, size * 0.075);
+  ctx.beginPath();
+  ctx.roundRect(x + inset, y + inset, innerSize, innerSize, innerR);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x + size / 2, y + size / 2, size * 0.165, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.arc(x + size * 0.7, y + size * 0.3, size * 0.048, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawWhatsAppIcon(ctx, x, y, size) {
+  ctx.save();
+  const cx = x + size / 2;
+  const cy = y + size / 2;
+  const bgR = size * 0.48;
+
+  // Fondo circular verde WhatsApp
+  ctx.fillStyle = '#25D366';
+  ctx.beginPath();
+  ctx.arc(cx, cy, bgR, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Contorno blanco de globo de diálogo
+  const bubbleR = size * 0.32;
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = Math.max(1.5, size * 0.072);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(cx, cy - size * 0.015, bubbleR, Math.PI * 0.78, Math.PI * 2.55, false);
+  ctx.lineTo(cx - bubbleR * 0.96, cy + bubbleR * 0.96);
+  ctx.closePath();
+  ctx.stroke();
+
+  // Auricular telefónico blanco (escalado a viewBox 24x24)
+  ctx.translate(x + size * 0.25, y + size * 0.24);
+  const s = (size * 0.5) / 24;
+  ctx.scale(s, s);
+  ctx.fillStyle = '#FFFFFF';
+  const phonePath = new Path2D(
+    'M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z'
+  );
+  ctx.fill(phonePath);
+  ctx.restore();
+}
+
+function isDarkHex(hex) {
+  const clean = (hex || '').replace('#', '');
+  if (clean.length !== 6) return false;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance < 0.45;
+}
+
 /**
- * Compone la imagen final con el render 3D, el fondo Muggy y ÚNICAMENTE el logo oficial
- * de colores de MUGGY en la esquina elegida (sin texto Chewy adicional).
+ * Compone la imagen final con el render 3D, las ondas Muggy siempre activas,
+ * el logo MUGGY con "Sublimación & Bazar" debajo en rosa y Chewy,
+ * y en la esquina opuesta el IG y WhatsApp en tipografía Chewy.
  */
 export async function composeBrandedMockup({
   webglCanvas,
   bgColor,
-  useWaves = false,
   stampCorner = 'bottom-right',
 }) {
   const outW = Math.max(webglCanvas.width, 1400);
@@ -399,14 +482,17 @@ export async function composeBrandedMockup({
   outCanvas.height = outH;
   const ctx = outCanvas.getContext('2d');
 
-  if (useWaves) {
-    drawMuggyWaves(ctx, outW, outH, bgColor);
-  } else {
-    ctx.fillStyle = bgColor;
-    ctx.fillRect(0, 0, outW, outH);
-  }
-
+  drawMuggyWaves(ctx, outW, outH, bgColor);
   ctx.drawImage(webglCanvas, 0, 0, outW, outH);
+
+  try {
+    await Promise.all([
+      document.fonts.ready,
+      document.fonts.load('400 40px "Chewy"'),
+    ]);
+  } catch {
+    // ignore
+  }
 
   let logoImg = null;
   try {
@@ -415,31 +501,96 @@ export async function composeBrandedMockup({
     logoImg = null;
   }
 
-  if (logoImg) {
-    const pad = Math.round(outW * 0.032);
-    const logoRenderW = Math.round(outW * 0.14);
-    const logoRenderH = Math.round((logoImg.height / logoImg.width) * logoRenderW);
+  const pad = Math.round(outW * 0.032);
+  const isTop = stampCorner === 'top-left' || stampCorner === 'top-right';
+  const isLeft = stampCorner === 'top-left' || stampCorner === 'bottom-left';
 
-    let bx = outW - logoRenderW - pad;
-    let by = outH - logoRenderH - pad;
-    if (stampCorner === 'top-left') {
-      bx = pad;
-      by = pad;
-    } else if (stampCorner === 'top-right') {
-      bx = outW - logoRenderW - pad;
-      by = pad;
-    } else if (stampCorner === 'bottom-left') {
-      bx = pad;
-      by = outH - logoRenderH - pad;
-    }
+  if (logoImg) {
+    const logoRenderW = Math.round(outW * 0.145);
+    const logoRenderH = Math.round((logoImg.height / logoImg.width) * logoRenderW);
+    const subtitleText = 'Sublimación & Bazar';
+    const subtitleFontSize = Math.round(outW * 0.0175);
+    const subtitleGap = Math.round(subtitleFontSize * 0.25);
+
+    ctx.save();
+    ctx.font = `400 ${subtitleFontSize}px "Chewy", cursive`;
+    const subtitleW = ctx.measureText(subtitleText).width;
+    ctx.restore();
+
+    const blockW = Math.max(logoRenderW, subtitleW);
+    const blockH = logoRenderH + subtitleGap + subtitleFontSize;
+
+    const blockX = isLeft ? pad : outW - blockW - pad;
+    const blockY = isTop ? pad : outH - blockH - pad;
+    const logoX = blockX + (blockW - logoRenderW) / 2;
+    const logoY = blockY;
 
     ctx.save();
     ctx.shadowColor = 'rgba(24, 20, 16, 0.22)';
     ctx.shadowBlur = Math.round(outW * 0.008);
     ctx.shadowOffsetY = Math.round(outW * 0.003);
-    ctx.drawImage(logoImg, bx, by, logoRenderW, logoRenderH);
+    ctx.drawImage(logoImg, logoX, logoY, logoRenderW, logoRenderH);
+
+    // Subtítulo "Sublimación & Bazar" en rosa como la M del logo (#FB028B) y Chewy
+    ctx.font = `400 ${subtitleFontSize}px "Chewy", cursive`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#FB028B';
+    ctx.strokeStyle = '#7E0045';
+    ctx.lineWidth = Math.max(1.5, subtitleFontSize * 0.075);
+    ctx.lineJoin = 'round';
+    const textCenterX = blockX + blockW / 2;
+    const textY = logoY + logoRenderH + subtitleGap;
+    ctx.strokeText(subtitleText, textCenterX, textY);
+    ctx.fillText(subtitleText, textCenterX, textY);
     ctx.restore();
   }
+
+  // Esquina opuesta horizontalmente para IG y WhatsApp
+  const contactIsLeft = !isLeft;
+  const socialFontSize = Math.round(outW * 0.0195);
+  const iconSize = Math.round(socialFontSize * 1.15);
+  const iconGap = Math.round(socialFontSize * 0.4);
+  const rowGap = Math.round(socialFontSize * 0.42);
+  const rowHeight = Math.max(iconSize, socialFontSize);
+  const contactTotalH = rowHeight * 2 + rowGap;
+
+  const igText = '@muggy.tazas';
+  const wppText = '1167072851';
+
+  ctx.save();
+  ctx.font = `400 ${socialFontSize}px "Chewy", cursive`;
+  const maxTextW = Math.max(ctx.measureText(igText).width, ctx.measureText(wppText).width);
+  const contactBlockW = iconSize + iconGap + maxTextW;
+
+  const contactX = contactIsLeft ? pad : outW - contactBlockW - pad;
+  const contactY = isTop ? pad : outH - contactTotalH - pad;
+
+  const textColor = isDarkHex(bgColor) ? '#FFFFFF' : '#181410';
+
+  const drawContactRow = (rowIdx, drawIconFn, label) => {
+    const rowTop = contactY + rowIdx * (rowHeight + rowGap);
+    const iconY = rowTop + (rowHeight - iconSize) / 2;
+    const textX = contactX + iconSize + iconGap;
+    const textMidY = rowTop + rowHeight / 2;
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(24, 20, 16, 0.18)';
+    ctx.shadowBlur = Math.round(outW * 0.005);
+    ctx.shadowOffsetY = Math.round(outW * 0.002);
+    drawIconFn(ctx, contactX, iconY, iconSize);
+
+    ctx.fillStyle = textColor;
+    ctx.font = `400 ${socialFontSize}px "Chewy", cursive`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, textX, textMidY + socialFontSize * 0.05);
+    ctx.restore();
+  };
+
+  drawContactRow(0, drawInstagramIcon, igText);
+  drawContactRow(1, drawWhatsAppIcon, wppText);
+  ctx.restore();
 
   return outCanvas;
 }

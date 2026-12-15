@@ -54,7 +54,6 @@ export default function App() {
 
   // Entorno visual y cámara
   const [bgColor, setBgColor] = useState(BG_PRESETS[0].hex);
-  const [useWaves, setUseWaves] = useState(false);
   const [autoRotate, setAutoRotate] = useState(false);
   const [activePreset, setActivePreset] = useState('classic');
   const [cameraRequest, setCameraRequest] = useState({ presetId: 'classic', nonce: 0 });
@@ -289,7 +288,6 @@ export default function App() {
     const composed = await composeBrandedMockup({
       webglCanvas: glCanvas,
       bgColor,
-      useWaves,
       stampCorner,
     });
     return new Promise((resolve, reject) => {
@@ -298,7 +296,7 @@ export default function App() {
         else reject(new Error('No se pudo generar el PNG'));
       }, 'image/png');
     });
-  }, [bgColor, useWaves, stampCorner]);
+  }, [bgColor, stampCorner]);
 
   const handleCopyMockup = useCallback(async () => {
     if (isExporting) return;
@@ -403,7 +401,7 @@ export default function App() {
           style={{ backgroundColor: bgColor }}
           aria-label="Visor 3D interactivo"
         >
-          {useWaves && <div className="viewport-waves-overlay" aria-hidden="true" />}
+          <div className="viewport-waves-overlay" aria-hidden="true" />
 
           <div className="stage-hud-top">
             <div className="stage-pill-bar">
@@ -419,15 +417,6 @@ export default function App() {
               >
                 <RefreshCw size={14} />
                 <span>{autoRotate ? 'Pausar giro' : 'Girar 360°'}</span>
-              </button>
-
-              <button
-                type="button"
-                className={`hud-chip ${useWaves ? 'active' : ''}`}
-                onClick={() => setUseWaves((v) => !v)}
-              >
-                <Sparkles size={14} />
-                <span>Ondas Muggy</span>
               </button>
             </div>
 
