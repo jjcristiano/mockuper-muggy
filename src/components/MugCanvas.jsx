@@ -4,6 +4,8 @@ import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-
 import * as THREE from 'three';
 import MugModel from './MugModel';
 import ThermalJarModel from './ThermalJarModel';
+import HoppyModel from './HoppyModel';
+import CantimploraModel from './CantimploraModel';
 import { PRODUCTS, PRODUCT_TYPES } from '../constants/mugConfig';
 
 function CameraRig({ productType, cameraRequest, autoRotate, controlsRef }) {
@@ -57,7 +59,7 @@ function CameraRig({ productType, cameraRequest, autoRotate, controlsRef }) {
       rotateSpeed={0.85}
       zoomSpeed={0.9}
       minDistance={13}
-      maxDistance={58}
+      maxDistance={75}
       minPolarAngle={0.05}
       maxPolarAngle={Math.PI - 0.05}
       autoRotate={autoRotate}
@@ -85,6 +87,7 @@ export default function MugCanvas({
   textureVersion,
   selectedColorHex,
   colorMode,
+  canteenLidHex,
   cameraRequest,
   autoRotate,
   onCanvasReady,
@@ -167,6 +170,17 @@ export default function MugCanvas({
         <ThermalJarModel
           wrapCanvas={wrapCanvas}
           textureVersion={textureVersion}
+        />
+      ) : productType === PRODUCT_TYPES.HOPPY ? (
+        <HoppyModel
+          wrapCanvas={wrapCanvas}
+          textureVersion={textureVersion}
+        />
+      ) : productType === PRODUCT_TYPES.CANTEEN ? (
+        <CantimploraModel
+          wrapCanvas={wrapCanvas}
+          textureVersion={textureVersion}
+          lidColorHex={canteenLidHex}
         />
       ) : (
         <MugModel

@@ -23,6 +23,7 @@ import MugCanvas from './components/MugCanvas';
 import DesignCanvasEditor from './components/DesignCanvasEditor';
 import {
   BG_PRESETS,
+  CANTEEN_LID_COLORS,
   CERAMIC_COLORS,
   PRODUCTS,
   PRODUCT_TYPES,
@@ -37,7 +38,7 @@ import {
 } from './utils/textureComposer';
 
 export default function App() {
-  // Producto activo: Taza 11 oz o Jarro Térmico
+  // Producto activo: Taza 11 oz, Jarro Térmico, Hoppy o Cantimplora
   const [productType, setProductType] = useState(PRODUCT_TYPES.MUG);
   const product = PRODUCTS[productType];
 
@@ -48,9 +49,12 @@ export default function App() {
   const [placement, setPlacement] = useState({ cx: 0.5, cy: 0.5, wFrac: 1, hFrac: 1 });
   const [isDraggingFile, setIsDraggingFile] = useState(false);
 
-  // Personalización de color (solo para Taza 11 oz)
+  // Personalización de color (Taza 11 oz y Cantimplora)
   const [selectedColorId, setSelectedColorId] = useState(PRODUCTS[PRODUCT_TYPES.MUG].defaultColorId);
   const [colorMode, setColorMode] = useState(PRODUCTS[PRODUCT_TYPES.MUG].defaultColorMode);
+  const [canteenColorId, setCanteenColorId] = useState(
+    PRODUCTS[PRODUCT_TYPES.CANTEEN].defaultColorId
+  );
 
   // Entorno visual y cámara
   const [bgColor, setBgColor] = useState(BG_PRESETS[0].hex);
@@ -132,10 +136,15 @@ export default function App() {
         showToast('Formato no compatible. Usá PNG, JPG o WEBP.');
         return;
       }
+      const wLabel = String(product.printWidthCm).replace('.', ',');
       const hLabel = String(product.printHeightCm).replace('.', ',');
-      applyImageBlobOrFile(file, file.name, `¡Diseño cargado en proporción 21 × ${hLabel} cm!`);
+      applyImageBlobOrFile(
+        file,
+        file.name,
+        `¡Diseño cargado en proporción ${wLabel} × ${hLabel} cm!`
+      );
     },
-    [applyImageBlobOrFile, product.printHeightCm, showToast]
+    [applyImageBlobOrFile, product.printWidthCm, product.printHeightCm, showToast]
   );
 
   // Pegar con Ctrl+V desde cualquier lugar de la página
@@ -275,11 +284,13 @@ export default function App() {
     const url = canvas.toDataURL('image/png');
     const a = document.createElement('a');
     a.href = url;
+    const wSlug = String(product.printWidthCm).replace('.', '_');
     const hSlug = String(product.printHeightCm).replace('.', '_');
-    a.download = `muggy-plantilla-${product.id}-21x${hSlug}cm.png`;
+    a.download = `muggy-plantilla-${product.id}-${wSlug}x${hSlug}cm.png`;
     a.click();
+    const wLabel = String(product.printWidthCm).replace('.', ',');
     const hLabel = String(product.printHeightCm).replace('.', ',');
-    showToast(`Plantilla 21 × ${hLabel} cm descargada.`);
+    showToast(`Plantilla ${wLabel} × ${hLabel} cm descargada.`);
   }, [product, showToast]);
 
   const buildMockupBlob = useCallback(async () => {
@@ -348,6 +359,11 @@ export default function App() {
 
   const selectedColor =
     CERAMIC_COLORS.find((c) => c.id === selectedColorId) || CERAMIC_COLORS[0];
+  const selectedCanteenColor =
+    CANTEEN_LID_COLORS.find((c) => c.id === canteenColorId) || CANTEEN_LID_COLORS[0];
+  const hasColorSection =
+    productType === PRODUCT_TYPES.MUG || productType === PRODUCT_TYPES.CANTEEN;
+  const widthLabel = String(product.printWidthCm).replace('.', ',');
   const heightLabel = String(product.printHeightCm).replace('.', ',');
 
   return (
@@ -433,6 +449,7 @@ export default function App() {
               textureVersion={textureVersion}
               selectedColorHex={selectedColor.hex}
               colorMode={colorMode}
+              canteenLidHex={selectedCanteenColor.hex}
               cameraRequest={cameraRequest}
               autoRotate={autoRotate}
               onCanvasReady={(el) => {
@@ -497,6 +514,30 @@ export default function App() {
                   <span className="product-tab-title">Jarro Térmico</span>
                   <span className="product-tab-sub">Tapa negra • 21 × 9,5 cm</span>
                 </button>
+
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={productType === PRODUCT_TYPES.HOPPY}
+                  className={`product-tab ${productType === PRODUCT_TYPES.HOPPY ? 'active' : ''}`}
+                  onClick={() => handleSelectProduct(PRODUCT_TYPES.HOPPY)}
+                >
+                  <span className="product-tab-title">Hoppy</span>
+                  <span className="product-tab-sub">23×8 cm • Área 16×8 cm</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={productType === PRODUCT_TYPES.CANTEEN}
+                  className={`product-tab ${
+                    productType === PRODUCT_TYPES.CANTEEN ? 'active' : ''
+                  }`}
+                  onClick={() => handleSelectProduct(PRODUCT_TYPES.CANTEEN)}
+                >
+                  <span className="product-tab-title">Cantimplora</span>
+                  <span className="product-tab-sub">13,5×8 cm • Área 21×9,5 cm</span>
+                </button>
               </div>
             </section>
 
@@ -507,7 +548,9 @@ export default function App() {
                   <ImagePlus size={19} color="#FF008E" />
                   1. Tu Diseño
                 </h2>
-                <span className="badge-ratio">21 × {heightLabel} cm</span>
+                <span className="badge-ratio">
+                  {widthLabel} × {heightLabel} cm
+                </span>
               </div>
 
               <div className="upload-paste-row">
@@ -562,9 +605,11 @@ export default function App() {
                   <span>
                     {productType === PRODUCT_TYPES.THERMAL
                       ? 'Zona superior (mové o escalá sin deformar)'
-                      : 'Área 21 × 10 cm (mové o escalá sin deformar)'}
+                      : `Área ${widthLabel} × ${heightLabel} cm (mové o escalá sin deformar)`}
                   </span>
-                  <span>21 × {heightLabel} cm</span>
+                  <span>
+                    {widthLabel} × {heightLabel} cm
+                  </span>
                 </div>
 
                 <DesignCanvasEditor
@@ -673,7 +718,7 @@ export default function App() {
               </div>
             </section>
 
-            {/* 2. Personalización de colores (Solo Taza 11 oz; el Jarro Térmico es único: tapa negra + blanco) */}
+            {/* 2. Personalización de colores (Taza 11 oz o Cantimplora Celeste/Rosa) */}
             {productType === PRODUCT_TYPES.MUG && (
               <section className="panel-card">
                 <div className="panel-card-header">
@@ -722,11 +767,47 @@ export default function App() {
               </section>
             )}
 
+            {productType === PRODUCT_TYPES.CANTEEN && (
+              <section className="panel-card">
+                <div className="panel-card-header">
+                  <h2 className="panel-card-title">
+                    <Palette size={19} color="#17C8FE" />
+                    2. Color de Tapa y Asas
+                  </h2>
+                  <span className="badge-ratio">{selectedCanteenColor.name}</span>
+                </div>
+
+                <div
+                  className="swatch-grid swatch-grid-two"
+                  role="radiogroup"
+                  aria-label="Color de tapa de cantimplora"
+                >
+                  {CANTEEN_LID_COLORS.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={canteenColorId === c.id}
+                      className={`color-option ${canteenColorId === c.id ? 'active' : ''}`}
+                      onClick={() => setCanteenColorId(c.id)}
+                    >
+                      <span className="color-dot" style={{ backgroundColor: c.hex }} />
+                      <span>Tapa {c.name}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="dropzone-sub" style={{ marginTop: 8 }}>
+                  {product.colorNote}
+                </div>
+              </section>
+            )}
+
             {/* 3. Fondo cálido Muggy */}
             <section className="panel-card">
               <div className="panel-card-header">
                 <h2 className="panel-card-title">
-                  {productType === PRODUCT_TYPES.MUG ? '3.' : '2.'} Fondo Estudio MUGGY
+                  {hasColorSection ? '3.' : '2.'} Fondo Estudio MUGGY
                 </h2>
                 <span className="badge-ratio">{bgColor.toUpperCase()}</span>
               </div>
@@ -757,11 +838,11 @@ export default function App() {
               </div>
             </section>
 
-            {/* 4. Exportación (solo logo de colores MUGGY) */}
+            {/* 4. Exportación (logo MUGGY + redes) */}
             <section className="export-panel">
               <div className="panel-card-header" style={{ marginBottom: 8 }}>
                 <h2 className="panel-card-title">
-                  {productType === PRODUCT_TYPES.MUG ? '4.' : '3.'} Exportar con Marca
+                  {hasColorSection ? '4.' : '3.'} Exportar con Marca
                 </h2>
                 <span className="badge-ratio">Logo MUGGY</span>
               </div>
@@ -830,12 +911,12 @@ export default function App() {
           onClick={() => setGuideModalUrl(null)}
           role="dialog"
           aria-modal="true"
-          aria-label={`Plantilla guía 21 por ${heightLabel} centímetros`}
+          aria-label={`Plantilla guía ${widthLabel} por ${heightLabel} centímetros`}
         >
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3>
-                Plantilla Guía 21 × {heightLabel} cm ({product.shortName})
+                Plantilla Guía {widthLabel} × {heightLabel} cm ({product.shortName})
               </h3>
               <button
                 type="button"
@@ -848,7 +929,7 @@ export default function App() {
             </div>
             <img
               src={guideModalUrl}
-              alt={`Plantilla guía 21x${heightLabel} cm`}
+              alt={`Plantilla guía ${widthLabel}x${heightLabel} cm`}
               className="modal-img"
             />
             <div className="mini-actions" style={{ justifyContent: 'flex-end', marginTop: 12 }}>

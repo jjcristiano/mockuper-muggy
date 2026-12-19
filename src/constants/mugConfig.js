@@ -3,6 +3,8 @@
 export const PRODUCT_TYPES = {
   MUG: 'mug',
   THERMAL: 'thermal',
+  HOPPY: 'hoppy',
+  CANTEEN: 'canteen',
 };
 
 export const PRODUCTS = {
@@ -133,6 +135,126 @@ export const PRODUCTS = {
       },
     ],
   },
+  [PRODUCT_TYPES.HOPPY]: {
+    id: PRODUCT_TYPES.HOPPY,
+    name: 'Hoppy Deportivo',
+    shortName: 'Hoppy',
+    badge: 'Hoppy • 16×8 cm',
+    outerRadius: 4.0, // 8.0 cm de diámetro
+    totalHeight: 23.0, // 23.0 cm de alto total con tapa y manija
+    bodyTopY: 16.6, // Donde comienza el hombro negro de la tapa
+    printBottomY: 4.3, // Banda horizontal centrada de 8.0 cm de alto
+    printTopY: 12.3,
+    printWidthCm: 16.0,
+    printHeightCm: 8.0,
+    printAspect: 16.0 / 8.0,
+    printCanvasWidth: 1920, // 16 * 120 px/cm
+    printCanvasHeight: 960, // 8 * 120 px/cm
+    guideDpiWidth: 1890, // 16 cm @ 300 DPI
+    guideDpiHeight: 945, // 8 cm @ 300 DPI
+    defaultColorId: 'black',
+    defaultColorMode: 'lid',
+    colorModes: [],
+    colorNote: 'Botella Hoppy blanca (23 × 8 cm) con tapa deportiva negra y pico rebatible.',
+    cameraPresets: [
+      {
+        id: 'classic',
+        label: 'Vista Clásica',
+        position: [-36.0, 7.2, 24.5],
+        target: [0, -0.3, 0],
+      },
+      {
+        id: 'front',
+        label: 'Frente Diseño',
+        position: [-45.5, 2.5, 0.01],
+        target: [0, -0.3, 0],
+      },
+      {
+        id: 'right',
+        label: 'Costado Der.',
+        position: [-2.2, 3.2, 45.5],
+        target: [0, -0.3, 0],
+      },
+      {
+        id: 'left',
+        label: 'Costado Izq.',
+        position: [-2.2, 3.2, -45.5],
+        target: [0, -0.3, 0],
+      },
+      {
+        id: 'back',
+        label: 'Atrás',
+        position: [44.0, 4.0, 8.0],
+        target: [0, -0.3, 0],
+      },
+      {
+        id: 'top',
+        label: 'Tapa y Pico',
+        position: [-9.0, 34.0, 22.0],
+        target: [0, 2.0, 0],
+      },
+    ],
+  },
+  [PRODUCT_TYPES.CANTEEN]: {
+    id: PRODUCT_TYPES.CANTEEN,
+    name: 'Cantimplora Infantil',
+    shortName: 'Cantimplora',
+    badge: 'Cantimplora • 21×9,5 cm',
+    outerRadius: 4.0, // 8.0 cm de diámetro
+    totalHeight: 13.5, // 13.5 cm de alto total con tapa y orejitas
+    bodyTopY: 8.45, // Donde comienza el anillo de color
+    printBottomY: 0.22,
+    printTopY: 8.38,
+    printWidthCm: 21.0,
+    printHeightCm: 9.5,
+    printAspect: 21.0 / 9.5,
+    printCanvasWidth: 2520, // 21 * 120 px/cm
+    printCanvasHeight: 1140, // 9.5 * 120 px/cm
+    guideDpiWidth: 2480, // 21 cm @ 300 DPI
+    guideDpiHeight: 1122, // 9.5 cm @ 300 DPI
+    defaultColorId: 'celeste',
+    defaultColorMode: 'lid',
+    colorModes: [],
+    colorNote: 'Cantimplora infantil blanca (13,5 × 8 cm) con tapa y asas en celeste o rosa.',
+    cameraPresets: [
+      {
+        id: 'classic',
+        label: 'Vista Clásica',
+        position: [-27.5, 5.2, 16.5],
+        target: [0, -0.2, 0],
+      },
+      {
+        id: 'front',
+        label: 'Frente Diseño',
+        position: [-33.5, 2.2, 0.01],
+        target: [0, -0.2, 0],
+      },
+      {
+        id: 'right',
+        label: 'Costado Der.',
+        position: [-1.6, 2.6, 33.5],
+        target: [0, -0.2, 0],
+      },
+      {
+        id: 'left',
+        label: 'Costado Izq.',
+        position: [-1.6, 2.6, -33.5],
+        target: [0, -0.2, 0],
+      },
+      {
+        id: 'back',
+        label: 'Atrás',
+        position: [32.5, 3.5, 6.0],
+        target: [0, -0.2, 0],
+      },
+      {
+        id: 'top',
+        label: 'Tapa Superior',
+        position: [-6.5, 25.5, 17.5],
+        target: [0, 1.0, 0],
+      },
+    ],
+  },
 };
 
 export function getPrintCoverageRatio(outerRadius, printWidthCm) {
@@ -150,6 +272,11 @@ export const CERAMIC_COLORS = [
   { id: 'sky-blue', name: 'Celeste', hex: '#5BC2E7', isLight: true },
   { id: 'apple-green', name: 'Verde Manzana', hex: '#6CC24A', isLight: true },
   { id: 'orange', name: 'Naranja', hex: '#F37021', isLight: false },
+];
+
+export const CANTEEN_LID_COLORS = [
+  { id: 'celeste', name: 'Celeste', hex: '#38A8E8' },
+  { id: 'rosa', name: 'Rosa', hex: '#EE8FC8' },
 ];
 
 export const BG_PRESETS = [

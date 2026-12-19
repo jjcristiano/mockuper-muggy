@@ -115,16 +115,26 @@ export function composeFullWrapTexture(
   return canvas;
 }
 
+const imgPromiseCache = new Map();
+
 function loadImg(src) {
-  return new Promise((resolve, reject) => {
+  if (imgPromiseCache.has(src)) {
+    return imgPromiseCache.get(src);
+  }
+  const promise = new Promise((resolve, reject) => {
     const img = new Image();
     if (/^https?:\/\//i.test(src) && typeof window !== 'undefined' && !src.startsWith(window.location.origin)) {
       img.crossOrigin = 'anonymous';
     }
     img.onload = () => resolve(img);
-    img.onerror = reject;
+    img.onerror = (err) => {
+      imgPromiseCache.delete(src);
+      reject(err);
+    };
     img.src = src;
   });
+  imgPromiseCache.set(src, promise);
+  return promise;
 }
 
 /**
@@ -135,47 +145,64 @@ export async function createMuggySampleImage(product = PRODUCTS[PRODUCT_TYPES.MU
   canvas.width = product.printCanvasWidth;
   canvas.height = product.printCanvasHeight;
   const ctx = canvas.getContext('2d');
+  const sx = canvas.width / 2520;
+  const sy = canvas.height / 1200;
+  const s = Math.min(sx, sy);
 
   ctx.fillStyle = '#FFF5EA';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   ctx.fillStyle = BRAND_COLORS.bg;
   for (let i = 0; i < 6; i++) {
-    const yBase = i * 220;
+    const yBase = i * 220 * sy;
     ctx.beginPath();
     ctx.moveTo(0, yBase);
-    for (let x = 0; x <= canvas.width; x += 210) {
-      ctx.bezierCurveTo(x + 70, yBase - 42, x + 140, yBase + 42, x + 210, yBase);
+    for (let x = 0; x <= canvas.width; x += 210 * sx) {
+      ctx.bezierCurveTo(
+        x + 70 * sx,
+        yBase - 42 * sy,
+        x + 140 * sx,
+        yBase + 42 * sy,
+        x + 210 * sx,
+        yBase
+      );
     }
-    ctx.lineTo(canvas.width, yBase + 95);
-    for (let x = canvas.width; x >= 0; x -= 210) {
-      ctx.bezierCurveTo(x - 70, yBase + 137, x - 140, yBase + 53, x - 210, yBase + 95);
+    ctx.lineTo(canvas.width, yBase + 95 * sy);
+    for (let x = canvas.width; x >= 0; x -= 210 * sx) {
+      ctx.bezierCurveTo(
+        x - 70 * sx,
+        yBase + 137 * sy,
+        x - 140 * sx,
+        yBase + 53 * sy,
+        x - 210 * sx,
+        yBase + 95 * sy
+      );
     }
     ctx.closePath();
     ctx.fill();
   }
 
   const confetti = [
-    [210, 210, 26, BRAND_COLORS.magenta],
-    [350, canvas.height - 200, 22, BRAND_COLORS.cyan],
-    [680, 180, 20, BRAND_COLORS.yellow],
-    [940, canvas.height - 160, 24, BRAND_COLORS.magenta],
-    [1560, 195, 24, BRAND_COLORS.cyan],
-    [1830, canvas.height - 190, 22, BRAND_COLORS.yellow],
-    [2170, 210, 26, BRAND_COLORS.magenta],
-    [2320, canvas.height - 220, 20, BRAND_COLORS.cyan],
+    [210 * sx, 210 * sy, 26 * s, BRAND_COLORS.magenta],
+    [350 * sx, canvas.height - 200 * sy, 22 * s, BRAND_COLORS.cyan],
+    [680 * sx, 180 * sy, 20 * s, BRAND_COLORS.yellow],
+    [940 * sx, canvas.height - 160 * sy, 24 * s, BRAND_COLORS.magenta],
+    [1560 * sx, 195 * sy, 24 * s, BRAND_COLORS.cyan],
+    [1830 * sx, canvas.height - 190 * sy, 22 * s, BRAND_COLORS.yellow],
+    [2170 * sx, 210 * sy, 26 * s, BRAND_COLORS.magenta],
+    [2320 * sx, canvas.height - 220 * sy, 20 * s, BRAND_COLORS.cyan],
   ];
   confetti.forEach(([x, y, r, color]) => {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fillStyle = color;
     ctx.fill();
-    ctx.lineWidth = 5;
+    ctx.lineWidth = Math.max(3, 5 * s);
     ctx.strokeStyle = '#181410';
     ctx.stroke();
   });
 
-  const barH = 24;
+  const barH = Math.round(24 * sy);
   const thirdW = canvas.width / 3;
   [
     [0, BRAND_COLORS.cyan],
@@ -194,7 +221,14 @@ export async function createMuggySampleImage(product = PRODUCTS[PRODUCT_TYPES.MU
   }
 
   const sizeLabel = `${product.printWidthCm} × ${String(product.printHeightCm).replace('.', ',')} cm`;
-  const titleLabel = product.id === PRODUCT_TYPES.THERMAL ? 'tu jarro 3D!' : 'tu taza 3D!';
+  const titleLabel =
+    product.id === PRODUCT_TYPES.THERMAL
+      ? 'tu jarro 3D!'
+      : product.id === PRODUCT_TYPES.HOPPY
+        ? 'tu hoppy 3D!'
+        : product.id === PRODUCT_TYPES.CANTEEN
+          ? 'tu cantimplora!'
+          : 'tu taza 3D!';
 
   try {
     const [logoImg, mascotImg] = await Promise.all([
@@ -202,38 +236,44 @@ export async function createMuggySampleImage(product = PRODUCTS[PRODUCT_TYPES.MU
       loadImg('./brand/muggy-mascota-transparent.png'),
     ]);
 
-    const mW = 510;
+    const mW = 500 * s;
     const mH = (mascotImg.height / mascotImg.width) * mW;
-    ctx.drawImage(mascotImg, 1670, (canvas.height - mH) / 2 - 10, mW, mH);
+    ctx.drawImage(
+      mascotImg,
+      canvas.width - mW - 220 * sx,
+      (canvas.height - mH) / 2 - 10 * sy,
+      mW,
+      mH
+    );
 
-    const lW = 600;
+    const lW = 590 * s;
     const lH = (logoImg.height / logoImg.width) * lW;
-    ctx.drawImage(logoImg, 250, (canvas.height - lH) / 2 - 15, lW, lH);
+    ctx.drawImage(logoImg, 210 * sx, (canvas.height - lH) / 2 - 15 * sy, lW, lH);
 
     ctx.save();
     ctx.translate(canvas.width / 2, canvas.height / 2);
     ctx.fillStyle = '#FFFFFF';
     ctx.strokeStyle = '#000000';
-    ctx.lineWidth = 10;
+    ctx.lineWidth = Math.max(6, 10 * s);
     ctx.beginPath();
-    ctx.roundRect(-340, -210, 680, 420, 48);
+    ctx.roundRect(-340 * s, -210 * s, 680 * s, 420 * s, 48 * s);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = BRAND_COLORS.magenta;
-    ctx.font = '70px "Chewy", cursive';
+    ctx.font = `${Math.round(70 * s)}px "Chewy", cursive`;
     ctx.textAlign = 'center';
-    ctx.fillText('¡Personalizá', 0, -60);
+    ctx.fillText('¡Personalizá', 0, -60 * s);
     ctx.fillStyle = BRAND_COLORS.cyan;
-    ctx.fillText(titleLabel, 0, 28);
+    ctx.fillText(titleLabel, 0, 28 * s);
 
     ctx.fillStyle = '#181410';
-    ctx.font = '800 35px "Nunito", sans-serif';
-    ctx.fillText(`Subí tu diseño ${sizeLabel}`, 0, 122);
+    ctx.font = `800 ${Math.round(35 * s)}px "Nunito", sans-serif`;
+    ctx.fillText(`Subí tu diseño ${sizeLabel}`, 0, 122 * s);
     ctx.restore();
   } catch {
     ctx.fillStyle = BRAND_COLORS.magenta;
-    ctx.font = '140px "Chewy", cursive';
+    ctx.font = `${Math.round(140 * s)}px "Chewy", cursive`;
     ctx.textAlign = 'center';
     ctx.fillText('MUGGY 3D', canvas.width / 2, canvas.height / 2);
   }
@@ -251,6 +291,7 @@ export async function generateGuideTemplateCanvas(product = PRODUCTS[PRODUCT_TYP
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
+  const scale = Math.min(W / 2480, H / 1122);
 
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, W, H);
@@ -315,41 +356,61 @@ export async function generateGuideTemplateCanvas(product = PRODUCTS[PRODUCT_TYP
     // ignore
   }
 
+  const wCmLabel = String(product.printWidthCm).replace('.', ',');
   const hCmLabel = String(product.printHeightCm).replace('.', ',');
   const titleText =
     product.id === PRODUCT_TYPES.THERMAL
-      ? `PLANTILLA GUÍA JARRO TÉRMICO (ZONA SUPERIOR) — 21 cm × ${hCmLabel} cm (300 DPI)`
-      : `PLANTILLA GUÍA TAZA 11 OZ — 21 cm × ${hCmLabel} cm (300 DPI)`;
+      ? `PLANTILLA GUÍA JARRO TÉRMICO (ZONA SUPERIOR) — ${wCmLabel} cm × ${hCmLabel} cm (300 DPI)`
+      : product.id === PRODUCT_TYPES.HOPPY
+        ? `PLANTILLA GUÍA HOPPY DEPORTIVO — ${wCmLabel} cm × ${hCmLabel} cm (300 DPI)`
+        : product.id === PRODUCT_TYPES.CANTEEN
+          ? `PLANTILLA GUÍA CANTIMPLORA INFANTIL — ${wCmLabel} cm × ${hCmLabel} cm (300 DPI)`
+          : `PLANTILLA GUÍA TAZA 11 OZ — ${wCmLabel} cm × ${hCmLabel} cm (300 DPI)`;
+
+  const hasSideHandle =
+    product.id === PRODUCT_TYPES.MUG || product.id === PRODUCT_TYPES.THERMAL;
 
   ctx.fillStyle = '#723604';
-  ctx.font = '800 34px "Nunito", sans-serif';
+  ctx.font = `800 ${Math.round(32 * scale)}px "Nunito", sans-serif`;
   ctx.textAlign = 'center';
-  ctx.fillText('COSTADO IZQUIERDO (Cerca del asa)', third * 0.5, 125);
-  ctx.fillText('CENTRO / FRENTE OPUESTO AL ASA', W / 2, 125);
-  ctx.fillText('COSTADO DERECHO (Cerca del asa)', third * 2.5, 125);
+  ctx.fillText(
+    hasSideHandle ? 'COSTADO IZQUIERDO (Cerca del asa)' : 'COSTADO IZQUIERDO',
+    third * 0.5,
+    115 * scale
+  );
+  ctx.fillText(
+    hasSideHandle ? 'CENTRO / FRENTE OPUESTO AL ASA' : 'CENTRO / FRENTE',
+    W / 2,
+    115 * scale
+  );
+  ctx.fillText(
+    hasSideHandle ? 'COSTADO DERECHO (Cerca del asa)' : 'COSTADO DERECHO',
+    third * 2.5,
+    115 * scale
+  );
 
   ctx.fillStyle = '#181410';
-  ctx.font = '900 42px "Nunito", sans-serif';
-  ctx.fillText(titleText, W / 2, H / 2 - 22);
+  ctx.font = `900 ${Math.round(40 * scale)}px "Nunito", sans-serif`;
+  ctx.fillText(titleText, W / 2, H / 2 - 22 * scale);
   ctx.fillStyle = '#723604';
-  ctx.font = '700 30px "Nunito", sans-serif';
+  ctx.font = `700 ${Math.round(28 * scale)}px "Nunito", sans-serif`;
   ctx.fillText(
-    `Línea magenta: borde exacto 21 × ${hCmLabel} cm • Línea celeste: margen seguro de 5 mm`,
+    `Línea magenta: borde exacto ${wCmLabel} × ${hCmLabel} cm • Línea celeste: margen seguro de 5 mm`,
     W / 2,
-    H / 2 + 38
+    H / 2 + 34 * scale
   );
 
   ctx.fillStyle = '#723604';
-  ctx.font = '700 22px "Nunito", sans-serif';
+  ctx.font = `700 ${Math.round(22 * scale)}px "Nunito", sans-serif`;
   for (let cm = 1; cm < product.printWidthCm; cm++) {
     ctx.fillText(`${cm} cm`, cm * pxPerCmX, H - 22);
   }
 
   try {
     const logo = await loadImg('./brand/muggy-logo-transparent.png');
-    const lW = 290;
+    const lW = 280 * scale;
     const lH = (logo.height / logo.width) * lW;
-    ctx.drawImage(logo, W / 2 - lW / 2, H / 2 + 85, lW, lH);
+    ctx.drawImage(logo, W / 2 - lW / 2, H / 2 + 78 * scale, lW, lH);
   } catch {
     // ignore
   }

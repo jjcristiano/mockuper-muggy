@@ -806,11 +806,15 @@ input {
   transform: translateY(-1px);
 }
 
-/* Paleta de 9 colores cerámicos */
+/* Paleta de colores */
 .swatch-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 7px;
+}
+
+.swatch-grid-two {
+  grid-template-columns: repeat(2, 1fr);
 }
 
 .color-option {
